@@ -10,4 +10,4 @@ O Devocionalzeiros numa janela só dele, sem as barras do navegador, com atualiz
 | macOS 11 ou mais novo | [Devocionalzeiros.dmg](https://github.com/isaquemariel/devhub-computador/releases/latest/download/Devocionalzeiros.dmg) |
 | Linux 64 bits | [Devocionalzeiros.AppImage](https://github.com/isaquemariel/devhub-computador/releases/latest/download/Devocionalzeiros.AppImage) |
 
-Este repositório guarda só os instaladores. O jogo: [devocionalzeiros.com.br](https://devocionalzeiros.com.br)
+Este repositório guarda só a janela do programa e os instaladores. O jogo: [devocionalzeiros.com.br](https://devocionalzeiros.com.br)

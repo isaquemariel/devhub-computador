@@ -1,0 +1,108 @@
+{
+  "name": "devocionalzeiros-desktop",
+  "productName": "Devocionalzeiros",
+  "version": "1.0.5",
+  "description": "Devocionalzeiros para computador — o jogo da Bíblia numa janela só dele, sem as barras do navegador, com atualização automática.",
+  "author": "Devocionalzeiros",
+  "homepage": "https://devocionalzeiros.com.br",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "br.com.devocionalzeiros.desktop",
+    "productName": "Devocionalzeiros",
+    "copyright": "Devocionalzeiros",
+    "directories": {
+      "output": "saida",
+      "buildResources": "recursos"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "janela.js",
+      "regras.js",
+      "offline.html",
+      "recursos/icone-app.png",
+      "package.json"
+    ],
+    "protocols": [
+      {
+        "name": "Devocionalzeiros",
+        "schemes": [
+          "devocionalzeiros"
+        ]
+      }
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "isaquemariel",
+        "repo": "devhub-computador",
+        "releaseType": "draft"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "recursos/icone-app.png",
+      "artifactName": "Devocionalzeiros-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Devocionalzeiros",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "recursos/icone-app.png",
+      "category": "public.app-category.education",
+      "artifactName": "Devocionalzeiros.${ext}"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "recursos/icone-app.png",
+      "category": "Education",
+      "artifactName": "Devocionalzeiros.${ext}",
+      "synopsis": "O jogo da Bíblia no computador",
+      "syncDesktopName": true
+    }
+  },
+  "desktopName": "devocionalzeiros.desktop"
+}

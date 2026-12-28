@@ -1,0 +1,74 @@
+# Constrói e publica os instaladores (Windows, Mac e Linux). Só roda À MÃO: Actions → "Publicar os instaladores" →
+# "Run workflow" — e só quem pode escrever no repositório aperta. Nada roda por pull request, issue ou envio de código.
+name: Publicar os instaladores
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+jobs:
+  # (aqui se instalam pacotes de terceiros: só leitura, nenhum poder de publicar)
+  construir:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+      - run: npm ci --no-fund
+      - run: npx electron-builder --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: ${{ matrix.os }}
+          path: |
+            saida/Devocionalzeiros*
+            saida/latest*.yml
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+  # (aqui se publica: nenhum código de terceiros roda)
+  publicar:
+    needs: construir
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Conferir e publicar
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" --dir baixado
+          mkdir pacote; find baixado -maxdepth 2 -type f -exec mv -n {} pacote/ \;
+          cd pacote; ls -l
+          for f in Devocionalzeiros-Setup.exe latest.yml Devocionalzeiros.dmg Devocionalzeiros.zip latest-mac.yml Devocionalzeiros.AppImage latest-linux.yml; do
+            [ -s "$f" ] || { echo "::error::falta $f"; exit 1; }
+          done
+          versao=$(sed -n 's/^version: //p' latest.yml | tr -d '\r')
+          [[ "$versao" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::versão estranha"; exit 1; }
+          for y in latest.yml latest-mac.yml latest-linux.yml; do
+            [ "$(sed -n 's/^version: //p' "$y" | tr -d '\r')" = "$versao" ] || { echo "::error::$y é de outra versão"; exit 1; }
+            f=$(sed -n 's/^path: //p' "$y" | tr -d '\r'); s=$(sed -n 's/^sha512: //p' "$y" | tr -d '\r')
+            case "$f" in Devocionalzeiros-Setup.exe|Devocionalzeiros.zip|Devocionalzeiros.dmg|Devocionalzeiros.AppImage) ;; *) echo "::error::arquivo estranho em $y"; exit 1;; esac
+            [ "$(openssl dgst -sha512 -binary "$f" | base64 -w0)" = "$s" ] || { echo "::error::$f não confere"; exit 1; }
+          done
+          if gh release view "v$versao" >/dev/null 2>&1; then echo "::error::a versão $versao já foi publicada"; exit 1; fi
+          sha256sum Devocionalzeiros-Setup.exe Devocionalzeiros.dmg Devocionalzeiros.AppImage > SHA256.txt
+          gh release create "v$versao" ./* --draft --target "$GITHUB_SHA" --title "Devocionalzeiros para computador $versao" \
+            --notes "O Devocionalzeiros numa janela só dele, sem as barras do navegador, com atualização automática. Windows: Devocionalzeiros-Setup.exe · Mac: Devocionalzeiros.dmg · Linux: Devocionalzeiros.AppImage"
+          gh release edit "v$versao" --draft=false --latest
